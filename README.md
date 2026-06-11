@@ -1,79 +1,105 @@
-# Detección de Neumonía con CNN y Transfer Learning
+# Pneumonia Detection with CNN and Transfer Learning
 
-**Inteligencia Computacional — UNMDP 2024**  
-Clasificación binaria de radiografías pulmonares: Normal vs Neumonía
+This project was developed as part of the **Computational Intelligence** course at the Faculty of Engineering, Universidad Nacional de Mar del Plata (UNMDP), Argentina, in June 2026.  
+Binary classification of chest X-rays: Normal vs Pneumonia.
 
 ---
 
-## Objetivo
+## Objective
 
-Construir un clasificador automático de imágenes médicas capaz de detectar neumonía a partir de radiografías pulmonares de pacientes pediátricos, utilizando una red neuronal convolucional con Transfer Learning (VGG16).
+Build an automatic medical image classifier capable of detecting pneumonia from chest X-rays of pediatric patients, using a Convolutional Neural Network with Transfer Learning (VGG16).
+
+---
 
 ## Dataset
 
 **Chest X-Ray Images (Pneumonia)** — [Kaggle](https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia)
 
-| Split      | Normal | Neumonía | Total  |
-|------------|--------|----------|--------|
-| Train      | 1341   | 3875     | 5216   |
-| Validation | 8      | 8        | 16     |
-| Test       | 234    | 390      | 624    |
+| Split      | Normal | Pneumonia | Total |
+|------------|--------|-----------|-------|
+| Train      | 1341   | 3875      | 5216  |
+| Validation | 8      | 8         | 16    |
+| Test       | 234    | 390       | 624   |
 
-- Formato: JPEG, escala de grises, tamaño variable (redimensionado a 224×224)
-- Desbalance significativo: ~74% neumonía vs ~26% normal
+- Format: JPEG, grayscale, variable size (resized to 224×224)
+- Class imbalance: ~74% pneumonia vs ~26% normal → handled with `class_weight`
 
-## Estructura del proyecto
+---
+
+## Methodology
+
+### Stage 1 — Feature Extractor
+- VGG16 pretrained on ImageNet, all convolutional layers frozen
+- New classifier added on top: GlobalAveragePooling → Dense(256) → Dropout(0.5) → Dense(1, sigmoid)
+- Only 131,585 trainable parameters out of 14.8M total
+- Learning rate: 1e-3, batch size: 32, epochs: 10
+- Early stopping on val_loss (patience=5)
+
+### Stage 2 — Fine-tuning
+- Last 4 convolutional layers of VGG16 unfrozen
+- Much smaller learning rate: 1e-5 to avoid destroying pretrained weights
+- Epochs: 10
+
+### Regularization techniques
+- Data augmentation: rotations, horizontal flips, zoom, shifts (train only)
+- Dropout: 0.5
+- Early stopping
+- Class weights to handle class imbalance
+
+---
+
+## Results
+
+| Metric                | Value  |
+|-----------------------|--------|
+| Accuracy              | 92%    |
+| Precision (Pneumonia) | 92%    |
+| Recall (Pneumonia)    | 94%    |
+| F1-score (Pneumonia)  | 93%    |
+| AUC-ROC               | 0.966  |
+
+**Confusion matrix (test set, 624 images):**
+- True Normal: 204 / False Positive: 30
+- True Pneumonia: 368 / False Negative: 22
+
+The model misses 22 real pneumonia cases out of 390 — false negatives are the most critical errors in a medical context.
+
+---
+
+## Project Structure
 
 ```
 chest-xray-pneumonia/
 ├── notebooks/
-│   ├── 01_exploracion_datos.ipynb       # Análisis del dataset, visualizaciones
-│   ├── 02_entrenamiento_vgg16.ipynb     # Transfer Learning + fine-tuning
-│   └── 03_evaluacion_resultados.ipynb   # Métricas, matriz de confusión, ROC
+│   └── pneumonia_classification.ipynb   # Full pipeline
 ├── src/
-│   └── utils.py                         # Funciones auxiliares reutilizables
+│   └── utils.py                         # Helper functions
 ├── requirements.txt
 └── README.md
 ```
 
-## Metodología
+---
 
-1. **Exploración** — análisis del desbalance, visualización de imágenes por clase
-2. **Preprocesamiento** — redimensionado 224×224, normalización, data augmentation
-3. **Feature extractor** — VGG16 congelado + nuevo clasificador fully connected
-4. **Fine-tuning** — descongelar últimas capas convolucionales, learning rate reducido
-5. **Evaluación** — matriz de confusión, F1, AUC-ROC, prueba con imagen externa
+## How to Run
 
-## Resultados
-
-*(completar luego del entrenamiento)*
-
-| Métrica    | Valor |
-|------------|-------|
-| Accuracy   | —     |
-| F1 (Neumonía) | —  |
-| AUC-ROC    | —     |
-| Recall (Neumonía) | — |
-
-## Cómo ejecutar
-
-1. Abrir los notebooks en Google Colab (botón abajo)
-2. Montar Google Drive y descargar el dataset desde Kaggle
-3. Ejecutar los notebooks en orden: `01` → `02` → `03`
+1. Open `pneumonia_classification.ipynb` in Google Colab
+2. Enable GPU: Runtime > Change runtime type > GPU T4
+3. Add your Kaggle token in the first cell
+4. Run all cells in order
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/)
 
-## Tecnologías
+---
+
+## Tech Stack
 
 - Python 3.10
 - TensorFlow / Keras
-- NumPy, Pandas, Matplotlib, Scikit-learn
-
-## IA Disclaimer
-
-Partes del código y estructura fueron generadas con asistencia de Claude (Anthropic).  
-Los prompts utilizados, las decisiones de diseño y la verificación de los resultados fueron realizados por los autores.
+- NumPy, Pandas, Matplotlib, Scikit-learn, Seaborn
 
 ---
 
-*Universidad Nacional de Mar del Plata — Facultad de Ingeniería*
+## AI Disclaimer
+
+Parts of the code and structure were generated with assistance from Claude (Anthropic).  
+All prompts used, design decisions, and result verification were performed by the authors.
