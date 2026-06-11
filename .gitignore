@@ -1,0 +1,20 @@
+# Données et modèles (trop lourds pour GitHub)
+*.h5
+*.pkl
+*.csv
+data/
+models/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# Credentials
+kaggle.json
+*.json
+!package.json
+
+# OS
+.DS_Store
